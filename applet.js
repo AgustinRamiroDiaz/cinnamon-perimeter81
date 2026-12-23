@@ -80,7 +80,7 @@ class Perimeter81Applet extends Applet.IconApplet {
             return;
         }
         this._stopLoading();
-        this.set_applet_icon_symbolic_name(connected ? "network-vpn" : "network-vpn-disconnected");
+        this.set_applet_icon_symbolic_name(connected ? "perimeter81-connected" : "perimeter81-disconnected");
         this.set_applet_tooltip(`Perimeter81: ${network || state}`);
         this.actor.set_style(connected ? `background-color: ${this._colorOf(network)}; color: white;` : null);
     }

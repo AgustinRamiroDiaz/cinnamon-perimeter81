@@ -2,9 +2,15 @@
 
 Shows the Perimeter81 (Harmony SASE / Check Point SASE) VPN status in the Cinnamon panel and switches networks from its menu. Unofficial, not affiliated with Check Point.
 
+![Connecting to a network from the panel menu](docs/demo.gif)
+
 - Colored icon: connected. Green by default; right-click > Configure sets a color per network.
 - Spinning icon: connecting, disconnecting or switching.
-- No color: not connected. The tooltip has the network name or the state.
+- Dimmed icon: not connected. The tooltip has the network name or the state.
+
+Pick the color of each network in the settings:
+
+![Settings window with a color button for each network](docs/settings.png)
 
 Needs the Perimeter81 Linux agent. The applet runs `/usr/bin/p81-helper-daemon ctl` and stores no credentials. Tested with Cinnamon 6.6.9 and agent 10.2.1.
 
