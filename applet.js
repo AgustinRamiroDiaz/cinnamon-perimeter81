@@ -19,11 +19,8 @@ class Perimeter81Applet extends Applet.IconApplet {
         this._timer = 0;
         this._removed = false;
 
-        // "network" and "color" are what the settings window edits; "colors" keeps the color of every network.
         this.settings = new Settings.AppletSettings(this, metadata.uuid, instanceId);
-        this.settings.bind("network", "network", this._onNetworkPicked);
-        this.settings.bind("color", "color", this._onColorPicked);
-        this.settings.bind("colors", "colors");
+        this.settings.bind("colors", "colors", () => this._refresh()); // edited by network_colors.py
 
         this.menuManager = new PopupMenu.PopupMenuManager(this);
         this.menu = new Applet.AppletPopupMenu(this, orientation);
@@ -46,39 +43,12 @@ class Perimeter81Applet extends Applet.IconApplet {
         }, { argv: [...CLI, ...args] });
     }
 
-    _onNetworkPicked() {
-        this.color = this._colorOf(this.network);
-    }
-
-    _onColorPicked() {
-        this.colors = { ...this.colors, [this.network]: this.color };
-        this._refresh();
-    }
-
     _colorOf(network) {
-        return this.colors[network] || this.settings.getDefaultValue("color");
-    }
-
-    // Calls back with the networks, or null. Also fills the dropdown of the settings window.
-    _loadNetworks(callback) {
-        this._run(["get-networks"], reply => {
-            const networks = reply && [...reply.privateNetworks, ...reply.publicNetworks];
-            if (networks && networks.length) {
-                const options = Object.fromEntries(networks.map(({ name }) => [name, name]));
-                if (JSON.stringify(options) !== JSON.stringify(this.settings.getOptions("network")))
-                    this.settings.setOptions("network", options);
-                if (!(this.network in options)) {
-                    this.network = networks[0].name;
-                    this._onNetworkPicked();
-                }
-            }
-            if (callback) callback(networks);
-        });
+        return this.colors[network] || this.settings.getValue("default-color");
     }
 
     _refresh(callback) {
         this._run(["vpn-status"], status => {
-            if (status && !this.network) this._loadNetworks();
             this._show(status);
             this._schedule();
             if (callback) callback(status);
@@ -144,7 +114,7 @@ class Perimeter81Applet extends Applet.IconApplet {
             this.menu.close();
             return;
         }
-        this._refresh(status => this._loadNetworks(networks => {
+        this._refresh(status => this._run(["get-networks"], networks => {
             this._buildMenu(status, networks);
             this.menu.open(true);
         }));
@@ -156,7 +126,7 @@ class Perimeter81Applet extends Applet.IconApplet {
             this.menu.addMenuItem(new PopupMenu.PopupMenuItem("Agent not responding", { reactive: false }));
             return;
         }
-        for (const { id, name } of networks) {
+        for (const { id, name } of [...networks.privateNetworks, ...networks.publicNetworks]) {
             // set-network does the whole switch: disconnect, select, connect.
             const item = this.menu.addAction(name, () => this._change(["set-network", id], name));
             const color = `background-color: ${this._colorOf(name)}; border-radius: 3px; width: 12px; height: 12px;`;

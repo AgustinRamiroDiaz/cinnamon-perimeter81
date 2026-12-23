@@ -1,19 +1,15 @@
 {
-    "network": {
-        "type": "combobox",
-        "default": "",
-        "description": "Network",
-        "options": {
-            "Click the panel icon to load the networks": ""
-        }
-    },
-    "color": {
-        "type": "colorchooser",
-        "default": "#26a269",
-        "description": "Icon color when connected to it"
+    "network-colors": {
+        "type": "custom",
+        "file": "network_colors.py",
+        "widget": "NetworkColors"
     },
     "colors": {
         "type": "generic",
         "default": {}
+    },
+    "default-color": {
+        "type": "generic",
+        "default": "#26a269"
     }
 }
