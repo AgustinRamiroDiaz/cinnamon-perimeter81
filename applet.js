@@ -1,4 +1,4 @@
-const { Clutter, St } = imports.gi;
+const { Clutter, GLib, St } = imports.gi;
 const Applet = imports.ui.applet;
 const Main = imports.ui.main;
 const Mainloop = imports.mainloop;
@@ -16,6 +16,7 @@ class Perimeter81Applet extends Applet.IconApplet {
         super(orientation, panelHeight, instanceId);
         this._pending = null; // the change in progress: { network (null to disconnect), until }
         this._loading = false;
+        this._opening = false;
         this._timer = 0;
         this._removed = false;
 
@@ -37,7 +38,7 @@ class Perimeter81Applet extends Applet.IconApplet {
             try {
                 if (exitCode === 0) reply = JSON.parse(stdout);
             } catch (e) {
-                global.logError(`perimeter81@az: bad reply to ${args[0]}: ${e.message}`);
+                global.logError(`${this._uuid}: bad reply to ${args[0]}: ${e.message}`);
             }
             callback(reply);
         }, { argv: [...CLI, ...args] });
@@ -61,7 +62,7 @@ class Perimeter81Applet extends Applet.IconApplet {
         this._timer = Mainloop.timeout_add_seconds(seconds, () => {
             this._timer = 0;
             this._refresh();
-            return false;
+            return GLib.SOURCE_REMOVE;
         });
     }
 
@@ -114,7 +115,10 @@ class Perimeter81Applet extends Applet.IconApplet {
             this.menu.close();
             return;
         }
+        if (this._opening) return;
+        this._opening = true;
         this._refresh(status => this._run(["get-networks"], networks => {
+            this._opening = false;
             this._buildMenu(status, networks);
             this.menu.open(true);
         }));
@@ -126,12 +130,15 @@ class Perimeter81Applet extends Applet.IconApplet {
             this.menu.addMenuItem(new PopupMenu.PopupMenuItem("Agent not responding", { reactive: false }));
             return;
         }
-        for (const { id, name } of [...networks.privateNetworks, ...networks.publicNetworks]) {
-            // set-network does the whole switch: disconnect, select, connect.
-            const item = this.menu.addAction(name, () => this._change(["set-network", id], name));
-            const color = `background-color: ${this._colorOf(name)}; border-radius: 3px; width: 12px; height: 12px;`;
-            item.addActor(new St.Bin({ style: color, y_align: Clutter.ActorAlign.CENTER }), { position: 0, span: 0 });
-            item.setShowDot(status.Status === "connected" && status.Network === name);
+        const { privateNetworks, publicNetworks } = networks;
+        if (!privateNetworks.length && !publicNetworks.length)
+            this.menu.addMenuItem(new PopupMenu.PopupMenuItem("No networks. Sign in to the Perimeter81 app.", { reactive: false }));
+        for (const network of privateNetworks) this._addNetwork(this.menu, network, status);
+        if (publicNetworks.length) {
+            // A submenu scrolls, and this list can be long.
+            const submenu = new PopupMenu.PopupSubMenuMenuItem("Public networks");
+            this.menu.addMenuItem(submenu);
+            for (const network of publicNetworks) this._addNetwork(submenu.menu, network, status);
         }
         if (status.Status !== "disconnected") {
             this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
@@ -139,12 +146,20 @@ class Perimeter81Applet extends Applet.IconApplet {
         }
     }
 
+    _addNetwork(menu, { id, name }, status) {
+        // set-network does the whole switch: disconnect, select, connect.
+        const item = menu.addAction(name, () => this._change(["set-network", id], name));
+        const color = `background-color: ${this._colorOf(name)}; border-radius: 3px; width: 12px; height: 12px;`;
+        item.addActor(new St.Bin({ style: color, y_align: Clutter.ActorAlign.CENTER }), { position: 0, span: 0 });
+        item.setShowDot(status.Status === "connected" && status.Network === name);
+    }
+
     _change(args, network) {
-        this._pending = { network, until: Date.now() + CHANGE_TIMEOUT_MS };
+        const change = this._pending = { network, until: Date.now() + CHANGE_TIMEOUT_MS };
         this._startLoading(network ? `connecting to ${network}` : "disconnecting");
         this._run(args, reply => {
             if (!reply) {
-                this._pending = null;
+                if (this._pending === change) this._pending = null;
                 Main.notifyError("Perimeter81", `${args[0]} failed`);
             }
             this._refresh();

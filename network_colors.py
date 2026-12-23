@@ -23,7 +23,8 @@ class NetworkColors(SettingsWidget):
 
         try:
             networks = get_networks()
-        except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
+            print(f"Could not get the networks: {error!r}")
             networks = []
         if not networks:
             self.add(Gtk.Label(label="No networks found. Open the Perimeter81 app, then reopen this window."))

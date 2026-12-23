@@ -1,6 +1,6 @@
 {
-    "uuid": "perimeter81@az",
+    "uuid": "perimeter81@AgustinRamiroDiaz",
     "name": "Perimeter81",
     "description": "Show the Perimeter81 VPN status and switch networks",
-    "icon": "network-vpn-symbolic"
+    "version": "1.0.0"
 }

@@ -17,9 +17,13 @@ Needs the Perimeter81 Linux agent. The applet runs `/usr/bin/p81-helper-daemon c
 ## Install
 
 ```sh
-git clone https://github.com/AgustinRamiroDiaz/cinnamon-perimeter81 ~/.local/share/cinnamon/applets/perimeter81@az
+git clone https://github.com/AgustinRamiroDiaz/cinnamon-perimeter81 ~/.local/share/cinnamon/applets/perimeter81@AgustinRamiroDiaz
 ```
 
 Then add "Perimeter81" to the panel from System Settings > Applets.
 
 If the menu says "Agent not responding", open the Perimeter81 app: that starts its service.
+
+## License
+
+[MIT](LICENSE)
